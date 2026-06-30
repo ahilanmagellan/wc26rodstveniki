@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Прогноз ЧМ-2026</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+
+:root{
+  --bg: #0a0c12;
+  --panel: #14171f;
+  --panel-2: #1b1f2a;
+  --line: #2a2f3d;
+  --gold: #f2c14e;
+  --gold-dim: #8a6d2a;
+  --pitch: #2bb673;
+  --text: #f4f4f2;
+  --text-dim: #8b91a0;
+  --red: #e0526b;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background: radial-gradient(ellipse at 50% -10%, #1a1f2e 0%, var(--bg) 55%);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  min-height: 100vh;
+  padding-bottom: 60px;
+}
+.wrap{ max-width: 1500px; margin: 0 auto; padding: 28px 18px 0; }
+
+/* ---------- Header ---------- */
+header{ text-align:center; padding: 18px 0 26px; position:relative; }
+.eyebrow{
+  font-family:'JetBrains Mono', monospace; letter-spacing:.25em; font-size:11px;
+  color: var(--gold); text-transform:uppercase; margin-bottom:10px;
+}
+h1{
+  font-family:'Anton', sans-serif; font-weight:400; letter-spacing:.02em;
+  font-size: clamp(34px, 6vw, 64px); margin:0; line-height:.95;
+  text-transform:uppercase;
+  background: linear-gradient(180deg, #fff 0%, #cfd3dc 60%, #8b91a0 100%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+h1 span{ color: var(--gold); -webkit-text-fill-color: var(--gold); }
+.sub{ color: var(--text-dim); font-size:14px; margin-top:8px; }
+
+/* ---------- Tabs ---------- */
+.tabs{ display:flex; justify-content:center; gap:10px; margin: 22px 0 30px; flex-wrap:wrap; }
+.tab-btn{
+  font-family:'JetBrains Mono', monospace; font-size:12px; letter-spacing:.08em; text-transform:uppercase;
+  background: var(--panel); border:1px solid var(--line); color: var(--text-dim);
+  padding: 11px 20px; border-radius: 999px; cursor:pointer; transition: all .15s ease;
+}
+.tab-btn:hover{ color: var(--text); border-color:#3a4154; }
+.tab-btn.active{ background: var(--gold); color:#1a1404; border-color: var(--gold); font-weight:700; }
+
+.view{ display:none; }
+.view.active{ display:block; }
+
+/* ---------- Name card ---------- */
+.namecard{
+  max-width: 480px; margin: 0 auto 34px; background: var(--panel);
+  border:1px solid var(--line); border-radius:16px; padding: 20px 22px;
+  display:flex; align-items:center; gap:14px;
+}
+.namecard label{ font-size:12px; color: var(--text-dim); display:block; margin-bottom:6px; letter-spacing:.04em;}
+.namecard input{
+  width:100%; background: var(--panel-2); border:1px solid var(--line); color: var(--text);
+  border-radius:10px; padding:11px 13px; font-size:15px; font-family:'Inter',sans-serif;
+}
+.namecard input:focus{ outline:none; border-color: var(--gold); }
+
+/* ---------- Progress ---------- */
+.progress-row{ max-width:480px; margin: -16px auto 28px; text-align:center; color:var(--text-dim); font-size:12px; font-family:'JetBrains Mono', monospace;}
+.progress-track{ height:5px; background:var(--panel-2); border-radius:99px; margin-top:6px; overflow:hidden; border:1px solid var(--line);}
+.progress-fill{ height:100%; background: linear-gradient(90deg, var(--pitch), var(--gold)); width:0%; transition:width .3s ease; }
+
+/* ---------- Bracket ---------- */
+.bracket-scroll{ overflow-x:auto; padding-bottom: 14px; }
+.bracket{
+  display:grid;
+  grid-template-columns: repeat(4, 150px) 190px repeat(4, 150px);
+  gap: 10px;
+  min-width: 1380px;
+  align-items: stretch;
+}
+.half{ display:grid; grid-template-rows: repeat(16, 38px); gap:0; }
+.half.left{ grid-template-columns: repeat(4,1fr); }
+.half.left{ grid-column: 1 / 5; }
+.half.right{ grid-column: 6 / 10; grid-template-columns: repeat(4,1fr); }
+.headrow{
+  display:grid; grid-template-columns: repeat(4, 150px) 190px repeat(4, 150px); gap:10px;
+  min-width: 1380px; margin-bottom: 10px;
+}
+.headrow span{
+  font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.1em; text-transform:uppercase;
+  color: var(--text-dim); text-align:center;
+}
+.colhead{
+  grid-row: 1; font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.1em;
+  text-transform:uppercase; color: var(--text-dim); text-align:center; align-self:start; margin-top:-26px;
+}
+.center-col{ grid-column: 5; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; }
+
+.match{
+  border-radius:10px; align-self:center; justify-self:stretch; overflow:hidden;
+  border:1px solid var(--line); background: var(--panel);
+}
+.match.r0{ background: var(--panel); }
+.team{
+  display:flex; align-items:center; gap:7px; padding:7px 9px; font-size:12.5px; font-weight:600;
+  cursor:pointer; transition: background .12s ease, opacity .12s ease; border-bottom:1px solid var(--line);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.team:last-child{ border-bottom:none; }
+.team .flag{ font-size:15px; flex-shrink:0; }
+.team .tname{ overflow:hidden; text-overflow:ellipsis; }
+.team.empty{ color: var(--text-dim); cursor:default; opacity:.45; }
+.team.pickable:hover{ background: var(--panel-2); }
+.team.picked{ background: rgba(242,193,78,.14); color: var(--gold); }
+.team.unpicked{ opacity:.35; }
+.team.locked{ cursor:default; }
+
+.final-card{
+  width:170px; border-radius:12px; border:1px solid var(--gold-dim); background: linear-gradient(180deg, #1c1a10, var(--panel));
+}
+.final-card .team{ font-size:13px; }
+.champion-box{
+  text-align:center; padding: 16px 18px; border-radius:14px;
+  background: radial-gradient(circle at 50% 0%, rgba(242,193,78,.18), transparent 70%), var(--panel);
+  border:1px solid var(--gold-dim); min-width:170px;
+}
+.champion-box .lbl{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.15em; color:var(--text-dim); text-transform:uppercase;}
+.champion-box .val{ font-family:'Anton',sans-serif; font-size:19px; margin-top:8px; color:var(--gold); text-transform:uppercase; min-height:24px;}
+.trophy{ font-size:30px; margin-bottom:2px; }
+
+/* ---------- Submit area ---------- */
+.submit-area{ text-align:center; margin-top:34px; }
+.btn{
+  font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:.06em; text-transform:uppercase;
+  border:none; border-radius:10px; padding:14px 30px; cursor:pointer; font-weight:700;
+  transition: transform .12s ease, opacity .12s ease;
+}
+.btn:active{ transform: scale(.97); }
+.btn-primary{ background: var(--gold); color:#1a1404; }
+.btn-primary:disabled{ opacity:.35; cursor:not-allowed; }
+.btn-ghost{ background:transparent; color: var(--text-dim); border:1px solid var(--line); }
+.btn-ghost:hover{ color:var(--text); border-color:#3a4154; }
+.hint{ color:var(--text-dim); font-size:12px; margin-top:10px; }
+
+/* ---------- Success ---------- */
+.success-box{
+  max-width:520px; margin: 0 auto; text-align:center; background:var(--panel);
+  border:1px solid var(--gold-dim); border-radius:18px; padding:34px 28px;
+}
+.success-box .trophy{ font-size:46px; }
+.success-box h2{ font-family:'Anton',sans-serif; text-transform:uppercase; color:var(--gold); margin:8px 0 4px; font-size:24px;}
+.success-box p{ color:var(--text-dim); font-size:14px; line-height:1.5; }
+.success-actions{ display:flex; gap:10px; justify-content:center; margin-top:22px; flex-wrap:wrap;}
+
+/* ---------- Admin list ---------- */
+.admin-toolbar{ display:flex; justify-content:space-between; align-items:center; max-width:900px; margin:0 auto 18px; flex-wrap:wrap; gap:10px;}
+.admin-toolbar .count{ color:var(--text-dim); font-size:13px; font-family:'JetBrains Mono',monospace;}
+.entry-list{ max-width:900px; margin:0 auto; display:flex; flex-direction:column; gap:10px; }
+.entry{
+  background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 18px;
+  display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+}
+.entry .who{ display:flex; align-items:center; gap:12px; }
+.entry .avatar{
+  width:38px; height:38px; border-radius:50%; background: var(--panel-2); border:1px solid var(--line);
+  display:flex; align-items:center; justify-content:center; font-family:'Anton',sans-serif; color:var(--gold); font-size:15px;
+}
+.entry .name{ font-weight:700; font-size:15px; }
+.entry .meta{ color:var(--text-dim); font-size:12px; margin-top:2px; }
+.entry .champ{ font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--gold); }
+.entry .actions{ display:flex; gap:8px; }
+.entry .actions button{
+  font-family:'JetBrains Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:.04em;
+  background: var(--panel-2); border:1px solid var(--line); color:var(--text); padding:8px 12px; border-radius:8px; cursor:pointer;
+}
+.entry .actions button:hover{ border-color: var(--gold); color: var(--gold); }
+.empty-state{ text-align:center; color:var(--text-dim); padding:60px 20px; font-size:14px; }
+.empty-state .trophy{ font-size:36px; opacity:.5; margin-bottom:10px;}
+
+.note{
+  max-width:900px; margin: 0 auto 22px; background: rgba(242,193,78,.07); border:1px solid var(--gold-dim);
+  color: var(--text-dim); font-size:12.5px; line-height:1.5; padding:12px 16px; border-radius:10px;
+}
+
+/* ---------- Export view (offscreen) ---------- */
+#exportRoot{ position:fixed; top:-99999px; left:-99999px; }
+.export-card{
+  width: 1500px; background: linear-gradient(160deg, #0d1018, #05060a 70%); padding: 50px 60px 60px;
+  font-family:'Inter', sans-serif; color:var(--text);
+}
+.export-head{ text-align:center; margin-bottom: 18px; }
+.export-head .eyebrow{ font-size:13px; }
+.export-head h1{ font-size:50px; }
+.export-name{
+  text-align:center; font-family:'JetBrains Mono',monospace; font-size:16px; color:var(--gold);
+  letter-spacing:.1em; margin-top:6px; text-transform:uppercase;
+}
+
+@media (max-width: 720px){
+  .namecard{ flex-direction:column; align-items:stretch; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Чемпионат мира · 2026</div>
+    <h1>Кто возьмёт <span>Кубок?</span></h1>
+    <div class="sub">Сделай свой прогноз по сетке плей-офф — от 1/16 финала до чемпиона</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="predict">Сделать прогноз</button>
+    <button class="tab-btn" data-tab="admin">Прогнозы участников</button>
+  </div>
+
+  <!-- ===================== PREDICT VIEW ===================== -->
+  <div class="view active" id="view-predict">
+
+    <div id="formStage">
+      <div class="namecard">
+        <div style="flex:1">
+          <label for="nameInput">Ваше имя</label>
+          <input id="nameInput" type="text" maxlength="40" placeholder="Например, Маулен Заиров">
+        </div>
+      </div>
+
+      <div class="progress-row">
+        <span id="progressLabel">0 / 31 матчей выбрано</span>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+
+      <div class="bracket-scroll">
+        <div class="headrow" id="headRow"></div>
+        <div class="bracket" id="bracketRoot"></div>
+      </div>
+
+      <div class="submit-area">
+        <button class="btn btn-ghost" id="resetBtn" style="margin-right:10px;">Сбросить</button>
+        <button class="btn btn-primary" id="submitBtn" disabled>Отправить прогноз</button>
+        <div class="hint">Чтобы отправить прогноз, заполните имя и выберите победителя в каждом матче, включая финал.</div>
+      </div>
+    </div>
+
+    <div id="successStage" style="display:none;">
+      <div class="success-box">
+        <div class="trophy">🏆</div>
+        <h2>Прогноз отправлен</h2>
+        <p id="successText"></p>
+        <div class="success-actions">
+          <button class="btn btn-primary" id="downloadOwnBtn">Скачать PNG</button>
+          <button class="btn btn-ghost" id="newPredictionBtn">Сделать ещё один прогноз</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== ADMIN VIEW ===================== -->
+  <div class="view" id="view-admin">
+    
+    <div class="admin-toolbar">
+      <span class="count" id="entryCount">0 прогнозов</span>
+      <button class="btn btn-ghost" id="refreshBtn">Обновить список</button>
+    </div>
+    <div class="entry-list" id="entryList"></div>
+  </div>
+</div>
+
+<!-- Offscreen render target used for PNG export -->
+<div id="exportRoot"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+/* ===================== DATA ===================== */
+const TEAMS = [
+  "🇩🇪 Германия","🇵🇾 Парагвай","🇫🇷 Франция","🇸🇪 Швеция",
+  "🇿🇦 ЮАР","🇨🇦 Канада","🇳🇱 Нидерланды","🇲🇦 Марокко",
+  "🇵🇹 Португалия","🇭🇷 Хорватия","🇪🇸 Испания","🇦🇹 Австрия",
+  "🇺🇸 США","🇧🇦 Босния и Герцеговина","🇧🇪 Бельгия","🇸🇳 Сенегал",
+  "🇧🇷 Бразилия","🇯🇵 Япония","🇨🇮 Кот-д'Ивуар","🇳🇴 Норвегия",
+  "🇲🇽 Мексика","🇪🇨 Эквадор","🏴 Англия","🇨🇩 ДР Конго",
+  "🇦🇷 Аргентина","🇨🇻 Кабо-Верде","🇦🇺 Австралия","🇪🇬 Египет",
+  "🇨🇭 Швейцария","🇩🇿 Алжир","🇨🇴 Колумбия","🇬🇭 Гана"
+];
+const ROUND_LABELS = ["1/16 финала","1/8 финала","1/4 финала","1/2 финала","Финал"];
+const ROUND_SIZES = [16,8,4,2,1]; // matches per round
+
+function splitFlag(t){
+  const sp = t.indexOf(' ');
+  return { flag: t.slice(0,sp), name: t.slice(sp+1) };
+}
+
+/* winners[round][matchIndex] = team string or null */
+function emptyWinners(){
+  return ROUND_SIZES.map(n => new Array(n).fill(null));
+}
+let winners = emptyWinners();
+
+function getParticipants(round, idx){
+  if(round === 0){
+    return [TEAMS[idx*2], TEAMS[idx*2+1]];
+  }
+  const prev = winners[round-1];
+  return [prev[idx*2] ?? null, prev[idx*2+1] ?? null];
+}
+
+function resetDownstream(round, idx){
+  if(round+1 >= ROUND_SIZES.length) return;
+  const nextIdx = Math.floor(idx/2);
+  if(winners[round+1][nextIdx] !== null){
+    winners[round+1][nextIdx] = null;
+    resetDownstream(round+1, nextIdx);
+  }
+}
+
+function selectWinner(round, idx, team){
+  const prev = winners[round][idx];
+  winners[round][idx] = team;
+  if(prev !== team){
+    resetDownstream(round, idx);
+  }
+  renderBracket();
+  updateProgress();
+}
+
+function countPicked(){
+  return winners.reduce((sum, arr) => sum + arr.filter(w => w !== null).length, 0);
+}
+const TOTAL_MATCHES = ROUND_SIZES.reduce((a,b)=>a+b,0); // 31
+
+function updateProgress(){
+  const picked = countPicked();
+  document.getElementById('progressLabel').textContent = `${picked} / ${TOTAL_MATCHES} матчей выбрано`;
+  document.getElementById('progressFill').style.width = (picked/TOTAL_MATCHES*100) + '%';
+  const champion = winners[4][0];
+  const name = document.getElementById('nameInput').value.trim();
+  document.getElementById('submitBtn').disabled = !(champion && name.length > 0);
+}
+
+/* ---------- Build a single match card ---------- */
+function buildMatchEl(round, idx, interactive){
+  const [a,b] = getParticipants(round, idx);
+  const picked = winners[round][idx];
+  const el = document.createElement('div');
+  el.className = 'match r' + round;
+  [a,b].forEach(t => {
+    const row = document.createElement('div');
+    if(t === null){
+      row.className = 'team empty';
+      row.innerHTML = `<span class="flag">⬜</span><span class="tname">?</span>`;
+    } else {
+      const {flag, name} = splitFlag(t);
+      const canPick = interactive && a !== null && b !== null;
+      let cls = 'team';
+      if(canPick) cls += ' pickable';
+      else cls += ' locked';
+      if(picked){
+        cls += (picked === t) ? ' picked' : ' unpicked';
+      }
+      row.className = cls;
+      row.innerHTML = `<span class="flag">${flag}</span><span class="tname">${name}</span>`;
+      if(canPick){
+        row.addEventListener('click', () => selectWinner(round, idx, t));
+      }
+    }
+    el.appendChild(row);
+  });
+  return el;
+}
+
+/* ---------- Render full bracket into a container ---------- */
+function renderBracketInto(container, interactive){
+  container.innerHTML = '';
+  container.className = 'bracket';
+
+  const leftHalf = document.createElement('div');
+  leftHalf.className = 'half left';
+  const rightHalf = document.createElement('div');
+  rightHalf.className = 'half right';
+
+  // round -> [colStart..] within half (4 columns)
+  // left columns order: R32(col1) R16(col2) QF(col3) SF(col4)
+  for(let round=0; round<4; round++){
+    const size = ROUND_SIZES[round]/2; // matches in this half for this round
+    const span = 16 / size; // row units each match occupies (half grid has 16 rows)
+    for(let i=0;i<size;i++){
+      const el = buildMatchEl(round, i, interactive); // left half = global indices 0..size-1
+      el.style.gridColumn = (round+1);
+      el.style.gridRow = `${i*span+1} / ${i*span+1+span}`;
+      leftHalf.appendChild(el);
+    }
+  }
+  for(let round=0; round<4; round++){
+    const size = ROUND_SIZES[round]/2;
+    const span = 16/size;
+    const colFromRight = 4-round; // round0 -> col4(outermost), round3 -> col1(innermost)
+    for(let i=0;i<size;i++){
+      const globalIdx = ROUND_SIZES[round]/2 + i; // right half occupies upper indices
+      const el = buildMatchEl(round, globalIdx, interactive);
+      el.style.gridColumn = colFromRight;
+      el.style.gridRow = `${i*span+1} / ${i*span+1+span}`;
+      rightHalf.appendChild(el);
+    }
+  }
+
+  const centerCol = document.createElement('div');
+  centerCol.className = 'center-col';
+  const finalEl = buildMatchEl(4, 0, interactive);
+  finalEl.classList.add('final-card');
+  const champion = winners[4][0];
+  const champBox = document.createElement('div');
+  champBox.className = 'champion-box';
+  const {flag, name} = champion ? splitFlag(champion) : {flag:'🏆', name:''};
+  champBox.innerHTML = `
+    <div class="trophy">🏆</div>
+    <div class="lbl">Чемпион мира</div>
+    <div class="val">${champion ? flag + ' ' + name : '—'}</div>
+  `;
+  centerCol.appendChild(finalEl);
+  centerCol.appendChild(champBox);
+
+  container.appendChild(leftHalf);
+  container.appendChild(centerCol);
+  container.appendChild(rightHalf);
+}
+
+function buildHeadRow(){
+  const row = document.createElement('div');
+  row.className = 'headrow';
+  const labels = ['1/16','1/8','1/4','1/2','', '1/2','1/4','1/8','1/16'];
+  labels.forEach(l => {
+    const s = document.createElement('span');
+    s.textContent = l;
+    row.appendChild(s);
+  });
+  return row;
+}
+
+function renderBracket(){
+  renderBracketInto(document.getElementById('bracketRoot'), true);
+  const hr = document.getElementById('headRow');
+  hr.innerHTML = '';
+  hr.appendChild(buildHeadRow());
+}
+
+/* ===================== TABS ===================== */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-' + btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab === 'admin') loadEntries();
+  });
+});
+
+/* ===================== FORM ===================== */
+document.getElementById('nameInput').addEventListener('input', updateProgress);
+document.getElementById('resetBtn').addEventListener('click', () => {
+  winners = emptyWinners();
+  renderBracket();
+  updateProgress();
+});
+
+function slugify(s){
+  return s.toLowerCase().normalize('NFKD').replace(/[^a-zа-яё0-9]+/gi,'-').replace(/^-+|-+$/g,'') || 'guest';
+}
+
+document.getElementById('submitBtn').addEventListener('click', async () => {
+  const name = document.getElementById('nameInput').value.trim();
+  const champion = winners[4][0];
+  if(!name || !champion) return;
+  const id = `${Date.now()}-${slugify(name)}-${Math.random().toString(36).slice(2,7)}`;
+  const data = {
+    id, name, champion,
+    winners: JSON.parse(JSON.stringify(winners)),
+    submittedAt: new Date().toISOString()
+  };
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true; btn.textContent = 'Отправка…';
+  try{
+    await window.storage.set('prediction:' + id, JSON.stringify(data), true);
+    lastSubmission = data;
+    document.getElementById('formStage').style.display = 'none';
+    document.getElementById('successStage').style.display = 'block';
+    document.getElementById('successText').textContent =
+      `Спасибо, ${name}! Ваш чемпион — ${champion}. Прогноз сохранён.`;
+  }catch(e){
+    alert('Не удалось сохранить прогноз. Попробуйте ещё раз.');
+    console.error(e);
+  }finally{
+    btn.disabled = false; btn.textContent = 'Отправить прогноз';
+  }
+});
+
+let lastSubmission = null;
+
+document.getElementById('newPredictionBtn').addEventListener('click', () => {
+  winners = emptyWinners();
+  document.getElementById('nameInput').value = '';
+  renderBracket();
+  updateProgress();
+  document.getElementById('successStage').style.display = 'none';
+  document.getElementById('formStage').style.display = 'block';
+});
+
+document.getElementById('downloadOwnBtn').addEventListener('click', () => {
+  if(lastSubmission) exportPredictionAsPNG(lastSubmission);
+});
+
+/* ===================== ADMIN LIST ===================== */
+async function loadEntries(){
+  const listEl = document.getElementById('entryList');
+  const countEl = document.getElementById('entryCount');
+  listEl.innerHTML = '<div class="empty-state">Загрузка…</div>';
+  let keys = [];
+  try{
+    const res = await window.storage.list('prediction:', true);
+    keys = (res && res.keys) ? res.keys : [];
+  }catch(e){
+    listEl.innerHTML = '<div class="empty-state"><div class="trophy">⚠️</div>Не удалось загрузить список прогнозов.</div>';
+    return;
+  }
+  if(keys.length === 0){
+    listEl.innerHTML = '<div class="empty-state"><div class="trophy">🏟️</div>Пока никто не отправил прогноз.</div>';
+    countEl.textContent = '0 прогнозов';
+    return;
+  }
+  const entries = [];
+  for(const k of keys){
+    try{
+      const r = await window.storage.get(k, true);
+      if(r && r.value) entries.push(JSON.parse(r.value));
+    }catch(e){ /* skip broken entry */ }
+  }
+  entries.sort((a,b) => new Date(b.submittedAt) - new Date(a.submittedAt));
+  countEl.textContent = `${entries.length} ${plural(entries.length)}`;
+  listEl.innerHTML = '';
+  entries.forEach(entry => {
+    const row = document.createElement('div');
+    row.className = 'entry';
+    const initials = entry.name.trim().slice(0,2).toUpperCase();
+    const date = new Date(entry.submittedAt);
+    const dateStr = date.toLocaleString('ru-RU', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
+    row.innerHTML = `
+      <div class="who">
+        <div class="avatar">${initials}</div>
+        <div>
+          <div class="name">${escapeHtml(entry.name)}</div>
+          <div class="meta">${dateStr} · <span class="champ">${escapeHtml(entry.champion)}</span></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button data-act="view">Открыть сетку</button>
+        <button data-act="png">Скачать PNG</button>
+      </div>
+    `;
+    row.querySelector('[data-act="png"]').addEventListener('click', () => exportPredictionAsPNG(entry));
+    row.querySelector('[data-act="view"]').addEventListener('click', () => viewEntryBracket(entry));
+    listEl.appendChild(row);
+  });
+}
+function plural(n){
+  const m10 = n % 10, m100 = n % 100;
+  if(m10===1 && m100!==11) return 'прогноз';
+  if([2,3,4].includes(m10) && ![12,13,14].includes(m100)) return 'прогноза';
+  return 'прогнозов';
+}
+function escapeHtml(s){
+  const d = document.createElement('div'); d.textContent = s; return d.innerHTML;
+}
+
+function viewEntryBracket(entry){
+  const overlayWinners = winners;
+  winners = entry.winners;
+  const modal = document.createElement('div');
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px;';
+  const card = document.createElement('div');
+  card.style.cssText = 'background:#0a0c12;border:1px solid #2a2f3d;border-radius:16px;padding:24px;max-width:96vw;max-height:92vh;overflow:auto;';
+  const head = document.createElement('div');
+  head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;';
+  head.innerHTML = `<div style="font-family:Anton,sans-serif;font-size:20px;color:#f2c14e;text-transform:uppercase;">Прогноз: ${escapeHtml(entry.name)}</div>`;
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'btn btn-ghost';
+  closeBtn.textContent = 'Закрыть';
+  closeBtn.addEventListener('click', () => { document.body.removeChild(modal); winners = overlayWinners; });
+  head.appendChild(closeBtn);
+  const scrollWrap = document.createElement('div');
+  scrollWrap.className = 'bracket-scroll';
+  const bracketDiv = document.createElement('div');
+  renderBracketInto(bracketDiv, false);
+  scrollWrap.appendChild(bracketDiv);
+  card.appendChild(head);
+  card.appendChild(scrollWrap);
+  modal.appendChild(card);
+  document.body.appendChild(modal);
+  modal.addEventListener('click', (e) => { if(e.target === modal){ document.body.removeChild(modal); winners = overlayWinners; } });
+}
+
+document.getElementById('refreshBtn').addEventListener('click', loadEntries);
+
+/* ===================== PNG EXPORT ===================== */
+async function exportPredictionAsPNG(entry){
+  const root = document.getElementById('exportRoot');
+  root.innerHTML = '';
+  const card = document.createElement('div');
+  card.className = 'export-card';
+
+  const head = document.createElement('div');
+  head.className = 'export-head';
+  head.innerHTML = `
+    <div class="eyebrow">Чемпионат мира · 2026 · Прогноз</div>
+    <h1 style="font-family:Anton,sans-serif;text-transform:uppercase;letter-spacing:.02em;background:linear-gradient(180deg,#fff,#8b91a0);-webkit-background-clip:text;background-clip:text;color:transparent;">Турнирная сетка</h1>
+    <div class="export-name">Прогноз: ${escapeHtml(entry.name)}</div>
+  `;
+  card.appendChild(head);
+
+  const savedWinners = winners;
+  winners = entry.winners;
+  const hr = buildHeadRow();
+  card.appendChild(hr);
+  const bracketDiv = document.createElement('div');
+  bracketDiv.style.transform = 'scale(1)';
+  renderBracketInto(bracketDiv, false);
+  card.appendChild(bracketDiv);
+  winners = savedWinners;
+
+  const footer = document.createElement('div');
+  footer.style.cssText = 'text-align:center;margin-top:26px;color:#8b91a0;font-family:JetBrains Mono,monospace;font-size:12px;letter-spacing:.08em;';
+  footer.textContent = `Чемпион по версии ${entry.name}: ${entry.champion}  ·  Отправлено ${new Date(entry.submittedAt).toLocaleDateString('ru-RU')}`;
+  card.appendChild(footer);
+
+  root.appendChild(card);
+
+  await new Promise(r => setTimeout(r, 60)); // let fonts/layout settle
+  try{
+    const canvas = await html2canvas(card, {backgroundColor: '#05060a', scale: 2});
+    const link = document.createElement('a');
+    link.download = `prognoz-chm2026-${slugify(entry.name)}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }catch(e){
+    alert('Не удалось создать изображение. Попробуйте ещё раз.');
+    console.error(e);
+  }finally{
+    root.innerHTML = '';
+  }
+}
+
+/* ===================== INIT ===================== */
+renderBracket();
+updateProgress();
+</script>
+</body>
+</html>
